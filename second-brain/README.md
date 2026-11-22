@@ -2,7 +2,7 @@
 
 A folder of plain text files on your computer. You add to it. Your AI agent sorts it and answers from it.
 
-During the course, this is how you learn. Every session goes in, and you ask it questions all the way to Demo Day. After the course, keep using it for your goals, projects and reading.
+This is how you learn in the course. Every session goes in, and you ask it questions all the way to Demo Day.
 
 It works with any coding agent: Claude Code, Codex, Cursor and others. There is nothing to install and no code to write.
 
@@ -17,23 +17,27 @@ It works with any coding agent: Claude Code, Codex, Cursor and others. There is 
 
 **2. Open it in your coding agent** · 5 min
 
-Open the `second-brain` folder itself, not the folder above it. Any agent works: Claude Code, Codex, Cursor or another.
+Open the `second-brain` folder itself, not the folder above it.
 
-**3. Run onboarding and answer the interview** · 10 min
+**3. Start: a short tour, then an interview** · 10 min
 
-Type:
+Type `/start`, or:
 
-> Run the onboarding playbook
+> Run the start playbook
 
-Your agent asks you six questions, one at a time. Answer in your own words. Take it seriously: every later answer uses what you say here.
+Your agent shows you round, then asks four questions about you, one at a time. Answer in your own words. Take it seriously: every later answer uses what you say here. When it finishes, open `home.md`.
 
-**4. Add Week 1: pre-reads, notes, your reflection** · 7 min
+**4. Add Week 1** · 7 min
 
-- Put the Week 1 pre-reads in `course/week-01/pre-reads/`. In Google Docs, use File → Download → Markdown (.md) and drag the file in. Or paste the text to your agent and say "Save this as a Week 1 pre-read."
-- Paste your notes from today and say "Add this to my Week 1 notes."
-- Then type:
+Paste the links to the Week 1 pre-reads and say:
+
+> These are the Week 1 pre-reads
+
+Your agent saves a copy of each one in `course/week-1/pre-reads/`. Then paste your notes from today and say "Add this to my Week 1 notes". Then type `/reflect`, or:
 
 > Run the reflect playbook
+
+It asks three questions: What did I love? What did I learn? What do I still not understand?
 
 **5. Ask it a question** · 3 min
 
@@ -45,48 +49,42 @@ Check that the answer ends with the names of your files.
 
 ## Every week
 
-| When | What you do |
-|---|---|
-| Before the session | Add the pre-reads to that week's folder |
-| During | Add your notes and activities |
-| After | Say "Run the reflect playbook" and answer three questions: What did I love? What did I learn? What do I still not understand? |
-| Any time | Ask it questions. Once a week, say "Run the review playbook" |
+| When | What you do | Say | Or type |
+|---|---|---|---|
+| Before the session | Add the pre-reads | "These are the Week 2 pre-reads" + the links | `/add-prereads` |
+| During | Add your notes and activities | "Add this to my Week 2 notes" | |
+| After | Reflect: three questions | "Run the reflect playbook" | `/reflect` |
+| Any time | Ask about anything you have saved | Just ask | `/ask` |
+| Once a week | Look back and pick a question to bring | "Run the review playbook" | `/review` |
+
+The slash commands work in Claude Code and Cursor. In any other agent, type the sentence. You don't need exact words.
 
 ## What is in the folder
 
 ```
 second-brain/
+├── home.md                 your front page: where you stand, what is open
+├── about-me.md             who you are, from the interview
 ├── course/
-│   ├── week-01/ … week-06/   pre-reads, session notes, activities, your reflection
-│   ├── learnings/            one note per idea, in your words
-│   ├── open-questions.md     everything you still don't understand
-│   └── week-00-example/      a filled-in example, so you can see what good looks like
-├── personal/
-│   ├── about-me.md           your role and how you like to learn
-│   ├── goals.md              what you want from the course, and outside it
-│   ├── projects/             career, side projects, product ideas for Weeks 5–6
-│   └── reading/              what you read, and what you took from it
-├── playbooks/                plain-English steps your agent follows
-└── AGENTS.md                 the rules your agent follows
+│   ├── week-1/ … week-6/   one folder per week
+│   │   ├── overview.md     the map for the week: topic, pre-reads, learnings, open questions
+│   │   ├── pre-reads/      saved copies of the reading
+│   │   ├── notes.md        your notes from the session
+│   │   ├── activities/     what you made in the session
+│   │   └── reflection.md   loved, learned, still don't understand
+│   ├── learnings/          one note per idea, in your words, tagged with week and topic
+│   ├── open-questions.md   everything you still don't understand; it builds over time
+│   └── example-week/       a filled-in example, so you can see what good looks like
+├── playbooks/              plain-English steps your agent follows
+└── AGENTS.md               the rules your agent follows
 ```
-
-## Things you can say
-
-- "Run the onboarding playbook" — the interview. Run it again whenever your goals change.
-- "Run the reflect playbook" — after each session.
-- "Run the review playbook" — once a week.
-- "What are my open questions?"
-- "What did I learn about evals?"
-- "Save this article in my reading, and note what I took from it."
-- "Add a project: an AI tool that drafts release notes."
-
-You don't need exact words. Say what you want in plain English.
 
 ## Good to know
 
 - **It is yours.** The files live on your computer. Open them in any text editor, or in Obsidian.
 - **Answers name their source.** If an answer doesn't list the files it came from, ask "Which files did you use?"
 - **It only knows what you add.** If your files don't cover a question, it should say so instead of guessing.
-- **Nothing gets deleted.** Your agent adds to files and keeps the old versions of your answers.
-- **Work documents.** Before you add anything from your job, check your company's rules.
+- **Nothing gets deleted.** Your agent adds to files and keeps your earlier answers.
+- **Run start again** whenever your goals change. It shows your current answers and updates what is different.
+- **If a pre-read link fails,** the document isn't shared publicly. Paste the text to your agent instead, or drag the file into the week's `pre-reads/` folder.
 - **Back it up.** Keep the folder somewhere that is backed up, such as iCloud Drive, OneDrive or Dropbox.

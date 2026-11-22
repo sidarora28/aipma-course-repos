@@ -2,19 +2,18 @@
 
 **What this does:** you answer a question using only what the student has saved, and you show where the answer came from.
 
-**When to run it:** any time the student asks about the course, their notes, or anything else in this folder. They don't need to name the playbook.
+**When to run it:** any time the student asks about the course or their notes. They don't need to name the playbook.
 
 ## Steps
 
-1. Read `personal/about-me.md` and `personal/goals.md`, so you answer for this student.
+1. Read `about-me.md`, so you answer for this student.
 
 2. Find the files that could hold the answer. Look in this order:
    1. `course/learnings/` — the student's own understanding
    2. the week folders — reflections, notes, pre-reads, activities
    3. `course/open-questions.md`
-   4. `personal/`
 
-   Skip `course/week-00-example/`. It is not the student's work.
+   Skip `course/example-week/`. It is not the student's work.
 
 3. Answer from those files only.
    - Lead with the answer. Keep it short.
@@ -27,8 +26,10 @@
 
 5. End with a "From your files" list: the path of every file you used. If you used none, say "Nothing in your files covers this."
 
+6. Keep the open questions building. If the question is about something already on the open questions list, add a dated line under that question saying what became clearer, in a sentence. Then ask the student whether it is resolved now. Don't mark it resolved yourself.
+
 ## A quick test
 
 Ask: "Explain the 7 questions using my notes."
 
-A good answer lists the seven questions, uses the student's own wording where they have written about them, and ends with file paths such as `course/week-01/pre-reads/…` and `course/learnings/seven-questions.md`.
+A good answer lists the seven questions, uses the student's own wording where they have written about them, and ends with file paths such as `course/week-1/pre-reads/…` and `course/learnings/seven-questions.md`.
