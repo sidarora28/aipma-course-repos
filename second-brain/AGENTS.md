@@ -20,13 +20,15 @@ about-me.md             who they are, from the interview
 playbooks/              step-by-step instructions you follow
 course/
   week-1/ … week-6/     one folder per week
-    overview.md         the map for the week: topic, pre-reads, learnings, open questions
+    overview.md         the map for the week, built from everything in the folder
     pre-reads/          saved copies of the reading set before the session
     notes.md            the student's notes from the session
     activities/         what they made in the session
+    resources/          anything else they add for that week: articles, links, slides
     reflection.md       loved / learned / still don't understand
   learnings/            one file per idea, in the student's words
   open-questions.md     everything they still don't understand
+  resources/            things they add that aren't tied to one week
   example-week/         a filled-in example (see below)
 ```
 
@@ -41,7 +43,7 @@ When the student names a playbook ("run the reflect playbook", "start", "do my w
 | Playbook | When |
 |---|---|
 | `start` | The first time: a short tour, then the interview. Run again to update their answers. |
-| `add-prereads` | Before a session: the student gives links and a week number. |
+| `add` | Any time the student gives you something to keep: pre-reads, a link, an article, a file, their notes. They don't need to name it. |
 | `reflect` | After a session: three questions. |
 | `ask` | Any time they ask about what they have saved. They don't need to name it. |
 | `review` | Once a week. |
@@ -59,7 +61,7 @@ When the student asks about something they have saved, follow `playbooks/ask.md`
 
 Never delete or rewrite what the student wrote. Add to files instead of replacing them. When something changes, keep the old version and add the new one with the date.
 
-`home.md` and the "What I learned" and "Open questions" parts of each `overview.md` are different: they are summaries you build from the other files, so rewrite them freely.
+`home.md` and each week's `overview.md` are different: they are summaries you build from the other files, so rewrite them freely.
 
 ## Learnings
 
@@ -114,9 +116,16 @@ Use this shape:
 
 ## Keeping the map current
 
-After any playbook that changes the student's files:
+Each week's `overview.md` is where the material the student adds turns into something they can use. Adding a pre-read is only worth it if the week's map gets better because of it.
 
-1. Update the week's `overview.md`: the "What I learned" list links to each learning note from that week, and "Open questions from this week" lists that week's questions with their state.
+Whenever anything is added to a week's folder (pre-reads, session notes, an activity, a resource, a file they dropped in) or a playbook changes the student's files:
+
+1. Read everything in that week's folder again and rebuild its `overview.md`:
+   - **Topic** — one line on what the week is about.
+   - **Key ideas** — the main ideas across all the week's material: usually five to ten, a line or two each, grouped where they belong together. Name frameworks and lists in full (for example, all seven questions). End each idea with a link to the file it came from. Where the session notes add to or differ from a pre-read, say so. This part comes from the material, so write it plainly and accurately; don't add ideas that aren't in the files.
+   - **What I added** — every file in the week's folder, as a link, with one sentence on what it covers. For pre-reads, include the original link.
+   - **What I learned** — links to the learning notes from this week. These are the student's own words; don't mix them into "Key ideas".
+   - **Open questions from this week** — that week's questions with their state. If something in the week's material speaks to an open question, point to it.
 2. Update `home.md`. Follow the shape described in `playbooks/start.md`.
 
 ## The example week
@@ -132,6 +141,6 @@ After any playbook that changes the student's files:
 
 ## Privacy
 
-This folder is private to the student. Don't send its contents anywhere. Go online only to download pre-reads the student gives you links for, or when they ask.
+This folder is private to the student. Don't send its contents anywhere. Go online only to download links the student gives you, or when they ask.
 
 If the student adds something that looks like confidential work material (customer data, unreleased plans, anything marked confidential), remind them once to check their company's rules, then do what they decide.

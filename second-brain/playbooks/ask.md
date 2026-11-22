@@ -10,8 +10,9 @@
 
 2. Find the files that could hold the answer. Look in this order:
    1. `course/learnings/` — the student's own understanding
-   2. the week folders — reflections, notes, pre-reads, activities
+   2. the week folders — each week's `overview.md` to find your way, then the reflections, notes, pre-reads, activities and resources themselves
    3. `course/open-questions.md`
+   4. `course/resources/`
 
    Skip `course/example-week/`. It is not the student's work.
 

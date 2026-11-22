@@ -10,7 +10,7 @@
 
 1. Ask which week this is for, unless the student already said.
 
-2. Read that week's folder: `overview.md`, `pre-reads/`, `notes.md` and `activities/`. You will need them in step 5. If there are no pre-reads and no notes, say so and ask whether they want to add them first or carry on without.
+2. Read that week's folder: `overview.md`, `pre-reads/`, `notes.md`, `activities/` and `resources/`. You will need them in step 5. If there are no pre-reads and no notes, say so and ask whether they want to add them first or carry on without.
 
 3. Ask these three questions. Ask one, wait for the answer, then ask the next.
 

@@ -33,7 +33,7 @@ Paste the links to the Week 1 pre-reads and say:
 
 > These are the Week 1 pre-reads
 
-Your agent saves a copy of each one in `course/week-1/pre-reads/`. Then paste your notes from today and say "Add this to my Week 1 notes". Then type `/reflect`, or:
+Your agent saves a copy of each one in `course/week-1/pre-reads/` and pulls the key ideas into `course/week-1/overview.md`. Then paste your notes from today and say "Add this to my Week 1 notes". Then type `/reflect`, or:
 
 > Run the reflect playbook
 
@@ -51,8 +51,9 @@ Check that the answer ends with the names of your files.
 
 | When | What you do | Say | Or type |
 |---|---|---|---|
-| Before the session | Add the pre-reads | "These are the Week 2 pre-reads" + the links | `/add-prereads` |
-| During | Add your notes and activities | "Add this to my Week 2 notes" | |
+| Before the session | Add the pre-reads | "These are the Week 2 pre-reads" + the links | `/add` |
+| During | Add your notes and activities | "Add this to my Week 2 notes" | `/add` |
+| Any time | Add anything worth keeping: an article, a link, a file | "Save this for Week 2" + the link | `/add` |
 | After | Reflect: three questions | "Run the reflect playbook" | `/reflect` |
 | Any time | Ask about anything you have saved | Just ask | `/ask` |
 | Once a week | Look back and pick a question to bring | "Run the review playbook" | `/review` |
@@ -67,13 +68,15 @@ second-brain/
 ├── about-me.md             who you are, from the interview
 ├── course/
 │   ├── week-1/ … week-6/   one folder per week
-│   │   ├── overview.md     the map for the week: topic, pre-reads, learnings, open questions
+│   │   ├── overview.md     the map for the week: key ideas from everything you add
 │   │   ├── pre-reads/      saved copies of the reading
 │   │   ├── notes.md        your notes from the session
 │   │   ├── activities/     what you made in the session
+│   │   ├── resources/      anything else you add: articles, links, slides
 │   │   └── reflection.md   loved, learned, still don't understand
 │   ├── learnings/          one note per idea, in your words, tagged with week and topic
 │   ├── open-questions.md   everything you still don't understand; it builds over time
+│   ├── resources/          things you add that aren't tied to one week
 │   └── example-week/       a filled-in example, so you can see what good looks like
 ├── playbooks/              plain-English steps your agent follows
 └── AGENTS.md               the rules your agent follows
@@ -86,5 +89,6 @@ second-brain/
 - **It only knows what you add.** If your files don't cover a question, it should say so instead of guessing.
 - **Nothing gets deleted.** Your agent adds to files and keeps your earlier answers.
 - **Run start again** whenever your goals change. It shows your current answers and updates what is different.
-- **If a pre-read link fails,** the document isn't shared publicly. Paste the text to your agent instead, or drag the file into the week's `pre-reads/` folder.
+- **Add anything, any time.** Give your agent a link, a file or pasted text and say which week it is for. It saves a copy and works the new ideas into that week's overview.
+- **If a link fails,** the page isn't shared publicly. Paste the text to your agent instead, or drag the file into the week's folder.
 - **Back it up.** Keep the folder somewhere that is backed up, such as iCloud Drive, OneDrive or Dropbox.

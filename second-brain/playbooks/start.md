@@ -6,7 +6,7 @@
 
 **Time:** about 12 minutes. The tour is 2 minutes; the interview is 10.
 
-This playbook stops after the interview. Adding pre-reads and reflecting are separate playbooks; don't start them here.
+This playbook stops after the interview. Adding material and reflecting are separate playbooks; don't start them here.
 
 ## Steps
 
@@ -20,7 +20,7 @@ This playbook stops after the interview. Adding pre-reads and reflecting are sep
 
    **What is where.** Show this, with one line each:
    - `home.md` — their front page. Open it any time to see where they stand.
-   - `course/week-1/` to `week-6/` — one folder per week: pre-reads, session notes, activities, their reflection, and an `overview.md` that maps the week.
+   - `course/week-1/` to `week-6/` — one folder per week: pre-reads, session notes, activities, anything else they add, their reflection, and an `overview.md` that pulls the key ideas out of all of it.
    - `course/learnings/` — one note per idea, in their own words.
    - `course/open-questions.md` — everything they still don't understand. It builds over the six weeks.
    - `about-me.md` — who they are. You are about to write it together.
@@ -30,7 +30,7 @@ This playbook stops after the interview. Adding pre-reads and reflecting are sep
    | Say | Or type | When |
    |---|---|---|
    | "Run the start playbook" | `/start` | Now, and whenever their goals change |
-   | "These are the Week 2 pre-reads: …links…" | `/add-prereads` | Before each session |
+   | "These are the Week 2 pre-reads: …links…" or "Save this for Week 2: …" | `/add` | Before each session, and any time they find something worth keeping |
    | "Run the reflect playbook" | `/reflect` | After each session |
    | Any question about their notes | `/ask` | Any time |
    | "Run the review playbook" | `/review` | Once a week |
@@ -65,6 +65,9 @@ This playbook stops after the interview. Adding pre-reads and reflecting are sep
 
    ## What I've learned lately
    The newest learning notes, as links.
+
+   ## Other resources
+   Anything in course/resources/, as links.
 
    ## Still open
    Their open questions, newest first, as links to open-questions.md.
