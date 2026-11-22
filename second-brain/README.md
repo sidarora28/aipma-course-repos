@@ -94,5 +94,5 @@ second-brain/
 - **Add anything, any time.** Give your agent a link, a file or pasted text and say which week it is for. It saves a copy and works the new ideas into that week's overview.
 - **If a link fails,** the page isn't shared publicly. Paste the text to your agent instead, or drag the file into the week's folder.
 - **Updates never touch your work.** `/update` replaces the playbooks, rules and commands with the latest version. Your course folders, `about-me.md` and `home.md` stay exactly as they are. If you had edited a playbook yourself, your version is saved in `backups/`.
-- **If `/update` doesn't exist in your copy,** paste this instead: "Download the latest second-brain folder from https://github.com/sidarora28/aipma-course-repos and follow its playbooks/update.md. Don't change anything in course/, about-me.md or home.md."
+- **If `/update` doesn't exist in your copy,** paste this instead: "Download the latest second-brain folder from https://github.com/sidarora28/aipma-course-repos and follow its playbooks/update.md. Don't change or delete any existing file in course/, about-me.md or home.md."
 - **Back it up.** Keep the folder somewhere that is backed up, such as iCloud Drive, OneDrive or Dropbox.
