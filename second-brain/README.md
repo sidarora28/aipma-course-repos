@@ -57,6 +57,7 @@ Check that the answer ends with the names of your files.
 | After | Reflect: three questions | "Run the reflect playbook" | `/reflect` |
 | Any time | Ask about anything you have saved | Just ask | `/ask` |
 | Once a week | Look back and pick a question to bring | "Run the review playbook" | `/review` |
+| When the course asks | Get the latest version of this template | "Update my Second Brain" | `/update` |
 
 The slash commands work in Claude Code and Cursor. In any other agent, type the sentence. You don't need exact words.
 
@@ -79,6 +80,7 @@ second-brain/
 │   ├── resources/          things you add that aren't tied to one week
 │   └── example-week/       a filled-in example, so you can see what good looks like
 ├── playbooks/              plain-English steps your agent follows
+├── whats-new.md            what changed in each version
 └── AGENTS.md               the rules your agent follows
 ```
 
@@ -91,4 +93,6 @@ second-brain/
 - **Run start again** whenever your goals change. It shows your current answers and updates what is different.
 - **Add anything, any time.** Give your agent a link, a file or pasted text and say which week it is for. It saves a copy and works the new ideas into that week's overview.
 - **If a link fails,** the page isn't shared publicly. Paste the text to your agent instead, or drag the file into the week's folder.
+- **Updates never touch your work.** `/update` replaces the playbooks, rules and commands with the latest version. Your course folders, `about-me.md` and `home.md` stay exactly as they are. If you had edited a playbook yourself, your version is saved in `backups/`.
+- **If `/update` doesn't exist in your copy,** paste this instead: "Download the latest second-brain folder from https://github.com/sidarora28/aipma-course-repos and follow its playbooks/update.md. Don't change anything in course/, about-me.md or home.md."
 - **Back it up.** Keep the folder somewhere that is backed up, such as iCloud Drive, OneDrive or Dropbox.

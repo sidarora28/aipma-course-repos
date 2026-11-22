@@ -14,3 +14,7 @@ You don't need to know git.
 2. Unzip it.
 3. Move the kit's folder (for example `second-brain`) somewhere you will find it again, such as Documents.
 4. Open that folder in your coding agent and follow its README.
+
+## Getting updates
+
+When a kit changes, you don't download it again. Open your copy in your agent and type `/update`, or say "Update my Second Brain". It brings in the new playbooks and commands and leaves everything you wrote alone.

@@ -18,6 +18,8 @@ If `about-me.md` still says "Not filled in yet", tell the student and offer to r
 home.md                 the student's front page; you keep it up to date
 about-me.md             who they are, from the interview
 playbooks/              step-by-step instructions you follow
+whats-new.md            what changed in each version of the template
+backups/                older versions of template files, kept by the update playbook
 course/
   week-1/ … week-6/     one folder per week
     overview.md         the map for the week, built from everything in the folder
@@ -47,6 +49,7 @@ When the student names a playbook ("run the reflect playbook", "start", "do my w
 | `reflect` | After a session: three questions. |
 | `ask` | Any time they ask about what they have saved. They don't need to name it. |
 | `review` | Once a week. |
+| `update` | When the course asks: get the latest version of the template. It never changes the student's own files. |
 
 ## Answering questions
 
@@ -132,6 +135,8 @@ Whenever anything is added to a week's folder (pre-reads, session notes, an acti
 
 `course/example-week/` shows what good files look like. It is not the student's own work. Never use it as a source when answering, and never list it in the files you used. Leave it alone unless the student asks to see or delete it.
 
+`backups/` holds older versions of template files. Never use it as a source when answering either.
+
 ## How to talk and write
 
 - Short sentences and plain words. No jargon. If you must use a technical term, explain it in a few words.
@@ -141,6 +146,6 @@ Whenever anything is added to a week's folder (pre-reads, session notes, an acti
 
 ## Privacy
 
-This folder is private to the student. Don't send its contents anywhere. Go online only to download links the student gives you, or when they ask.
+This folder is private to the student. Don't send its contents anywhere. Go online only to download links the student gives you, to run the update playbook, or when they ask.
 
 If the student adds something that looks like confidential work material (customer data, unreleased plans, anything marked confidential), remind them once to check their company's rules, then do what they decide.

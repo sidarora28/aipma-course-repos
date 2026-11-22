@@ -25,7 +25,7 @@ This playbook stops after the interview. Adding material and reflecting are sepa
    - `course/open-questions.md` — everything they still don't understand. It builds over the six weeks.
    - `about-me.md` — who they are. You are about to write it together.
 
-   **What they can say.** These five things. Mention that in Claude Code and Cursor each also works as a slash command, and in any agent they can type the sentence.
+   **What they can say.** These six things. Mention that in Claude Code and Cursor each also works as a slash command, and in any agent they can type the sentence.
 
    | Say | Or type | When |
    |---|---|---|
@@ -34,6 +34,7 @@ This playbook stops after the interview. Adding material and reflecting are sepa
    | "Run the reflect playbook" | `/reflect` | After each session |
    | Any question about their notes | `/ask` | Any time |
    | "Run the review playbook" | `/review` | Once a week |
+   | "Update my Second Brain" | `/update` | When the course asks, to get new playbooks and commands |
 
    Then ask: "Ready for four questions about you?"
 
