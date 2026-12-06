@@ -1,6 +1,7 @@
 // Check whether job postings are still open.
-// Usage: node tools/verify.mjs URL1 URL2 ... (at most 8 URLs per call)
-import { get, getJson, print, errorText, toDate, isoDay } from './lib.mjs';
+// Usage: node tools/verify.mjs URL1 URL2 ... (at most 8 URLs per call) [--why "REASON"]
+// --why is the agent's one-sentence reason, shown in the live view.
+import { get, getJson, print, errorText, toDate, isoDay, logEvent, newId } from './lib.mjs';
 
 const MAX_URLS = 8;
 const CLOSED_PHRASES = [
@@ -9,7 +10,13 @@ const CLOSED_PHRASES = [
   'this position is closed', 'job not found', 'role has been filled', 'no longer open',
 ];
 
-const urls = process.argv.slice(2).filter(Boolean);
+const argv = process.argv.slice(2);
+let why = '';
+const urls = [];
+for (let i = 0; i < argv.length; i++) {
+  if (argv[i] === '--why') why = argv[++i] ?? '';
+  else if (argv[i]) urls.push(argv[i]);
+}
 if (urls.length === 0) {
   print({ error: 'Usage: node tools/verify.mjs URL1 URL2 ... (at most 8 URLs per call)' });
   process.exit(1);
@@ -94,9 +101,16 @@ async function check(url) {
   }
 }
 
-const results = await Promise.all(urls.map(check));
+const runId = newId();
+await logEvent({ id: runId, phase: 'start', tool: 'verify', why, urls });
+let doneCount = 0;
+const results = await Promise.all(urls.map(async (u) => {
+  const r = await check(u);
+  doneCount++;
+  await logEvent({ id: runId, phase: 'progress', done: doneCount, total: urls.length, url: u, open: r.open });
+  return r;
+}));
 const count = (v) => results.filter((r) => r.open === v).length;
-print({
-  summary: `Checked ${results.length} posting${results.length === 1 ? '' : 's'}: ${count('yes')} still open, ${count('no')} closed, ${count('unclear')} unclear.`,
-  results,
-});
+const summary = `Checked ${results.length} posting${results.length === 1 ? '' : 's'}: ${count('yes')} still open, ${count('no')} closed, ${count('unclear')} unclear.`;
+await logEvent({ id: runId, phase: 'end', tool: 'verify', summary, results });
+print({ summary, results });

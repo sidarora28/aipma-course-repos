@@ -1,9 +1,21 @@
 // Shared code for the job hunter tools. Plain Node.js (version 20+), no packages.
-import { readFile } from 'node:fs/promises';
+import { readFile, appendFile, mkdir } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const RUNS = path.join(ROOT, 'runs');
+export const LIVE_LOG = path.join(RUNS, 'live.jsonl');
+
+// Record one step for the live view (node tools/live.mjs). Never prints and never fails the tool.
+export async function logEvent(evt) {
+  try {
+    await mkdir(RUNS, { recursive: true });
+    await appendFile(LIVE_LOG, JSON.stringify({ at: new Date().toISOString(), ...evt }) + '\n');
+  } catch { /* the live view is optional */ }
+}
+export const newId = () => randomUUID().slice(0, 8);
 export const TIMEOUT_MS = 20000;
 const HEADERS = { 'User-Agent': 'job-hunter-agent/1.0', Accept: 'application/json, application/xml, text/xml, text/html, */*' };
 const DAY_MS = 24 * 60 * 60 * 1000;

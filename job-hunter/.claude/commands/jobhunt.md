@@ -24,6 +24,7 @@ Run these with Bash. Use them for every claim about a job.
 - node tools/search_boards.mjs "ROLE" --location "LOCATION" --level "LEVEL" --days 7 (leave out --level if none was given)
 - node tools/verify.mjs URL URL ... (at most 8 URLs per call)
 When several tool calls do not depend on each other, make them in the same step.
+Add --why "SENTENCE" to every call, where SENTENCE is the short sentence you wrote before the call. The live view (node tools/live.mjs) shows it.
 </tools>
 
 <method>

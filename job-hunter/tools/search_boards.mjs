@@ -1,19 +1,21 @@
 // Search every job feed and company board for one role in one place.
-// Usage: node tools/search_boards.mjs "ROLE" --location "PLACE" [--level "LEVEL OR YEARS"] [--days 7]
+// Usage: node tools/search_boards.mjs "ROLE" --location "PLACE" [--level "LEVEL OR YEARS"] [--days 7] [--why "REASON"]
+// --why is the agent's one-sentence reason, shown in the live view.
 import {
   loadJson, print, readFeed, readBoard, errorText, BOARD_LABEL, roleMatches, describePlace, placeFits,
-  personLevel, levelFit, levelName, daysAgo, norm,
+  personLevel, levelFit, levelName, daysAgo, norm, logEvent, newId,
 } from './lib.mjs';
 
 const MAX_JOBS = 60;
 
 function parseArgs(argv) {
-  const out = { role: '', location: '', level: '', days: 7 };
+  const out = { role: '', location: '', level: '', days: 7, why: '' };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--location') out.location = argv[++i] ?? '';
     else if (a === '--level') out.level = argv[++i] ?? '';
     else if (a === '--days') out.days = Number(argv[++i]);
+    else if (a === '--why') out.why = argv[++i] ?? '';
     else if (!a.startsWith('--') && !out.role) out.role = a;
   }
   return out;
@@ -37,6 +39,9 @@ try {
   process.exit(1);
 }
 
+const runId = newId();
+await logEvent({ id: runId, phase: 'start', tool: 'search', why: args.why, input: { role: args.role, location: args.location, level: args.level, days: args.days } });
+
 const tasks = [
   ...(sources.feeds || []).map((feed) => ({ name: feed.name, kind: 'site', run: () => readFeed(feed, args.role) })),
   ...Object.entries(companies)
@@ -46,8 +51,13 @@ const tasks = [
     }))),
 ];
 
+let doneCount = 0;
 const results = await Promise.all(tasks.map(async (t) => {
-  try { return { task: t, jobs: await t.run() }; } catch (e) { return { task: t, error: errorText(e) }; }
+  let r;
+  try { r = { task: t, jobs: await t.run() }; } catch (e) { r = { task: t, error: errorText(e) }; }
+  doneCount++;
+  await logEvent({ id: runId, phase: 'progress', done: doneCount, total: tasks.length, source: t.name, seen: r.jobs ? r.jobs.length : null, error: r.error });
+  return r;
 }));
 
 const sourceRows = [];
@@ -106,4 +116,8 @@ if (jobs.length === 0 && elsewhere.length > 0) {
   out.coverage_note = `No "${args.role}" jobs from the last ${args.days} days fit ${args.location}, but ${elsewhere.length} matching roles exist elsewhere (mostly ${top.join('; ')}). The sources may not cover ${args.location} well.`;
 }
 
+await logEvent({
+  id: runId, phase: 'end', tool: 'search', summary: out.summary, coverage_note: out.coverage_note, total: jobs.length,
+  jobs: out.jobs.slice(0, 15).map(({ title, company, posted_days_ago, level_fit, location, url }) => ({ title, company, posted_days_ago, level_fit, location, url })),
+});
 print(out);
