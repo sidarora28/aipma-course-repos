@@ -86,9 +86,16 @@ a{color:inherit;text-decoration-color:var(--tool);text-underline-offset:3px}
 .side .stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}
 .side .stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:6.5em;text-align:start}
 .side .stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute)}
+.stats{max-width:1280px;margin:0 auto;padding:14px max(3vw,16px) 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.stat h3{margin:0;font-size:13px;font-weight:600;color:var(--mute)}
+.stat b{display:block;font-size:26px;line-height:1.3;font-weight:700;font-variant-numeric:tabular-nums}
+.stat span{display:block;font-size:13px;color:var(--mute)}
+.src{max-width:1280px;margin:0 auto;padding:6px max(3vw,16px) 0;font-size:13px;color:var(--mute)}
+.cost{color:var(--mute);font-size:14px;margin-top:2px}
 .err{max-width:1280px;margin:12px auto 0;padding:10px 14px;border-radius:8px;background:var(--red);color:#fff;font-weight:600}
 @media(prefers-reduced-motion:reduce){.stg.on i,.dots::after{animation:none}.pbar i{transition:none}}
-@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.side{position:static}.loopn{margin-left:0}}
+@media(max-width:820px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:minmax(0,1fr)}.side{position:static}.loopn{margin-left:0}}
 @media(max-width:600px){.arrow{display:none}.stg{font-size:13px;padding:5px 10px}.row,.goalcard{grid-template-columns:minmax(0,1fr);gap:6px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:6px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute)}}
 </style>
 </head>
@@ -108,6 +115,8 @@ a{color:inherit;text-decoration-color:var(--tool);text-underline-offset:3px}
 </header>
 <div class="stagebar"><nav class="stages" id="stages" aria-label="Where the agent is in its loop"></nav></div>
 <div class="err" id="err" hidden>Lost connection. Is node tools/live.mjs still running?</div>
+<section class="stats" id="stats" aria-label="Run totals"></section>
+<p class="src" id="src"></p>
 
 <main class="grid">
   <section class="panel">
@@ -139,6 +148,120 @@ const secs = (a, b) => ((new Date(b) - new Date(a)) / 1000).toFixed(1);
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const lab = (c, t) => `<span class="lab c-${c}">${t}</span>`;
 const since = iso => SNAP || !iso ? '' : ` <span class="t" data-since="${esc(iso)}"></span>`;
+
+// Prices in US dollars per million tokens: input, output, cache read, cache write (5 min), cache write (1 hour).
+const PRICES = [
+  [/opus-5-5/, 'Opus 5.5', 4, 20, 0.20, 5, 8],
+  [/(fable|mythos)-5-2/, 'Fable 5.2', 8, 40, 0.20, 10, 16],
+  [/(fable|mythos)-5-1/, 'Fable 5.1', 10, 50, 0.25, 12.5, 20],
+  [/fable|mythos/, 'Fable 5', 10, 50, 1, 12.5, 20],
+  [/opus-5/, 'Opus 5', 5, 25, 0.50, 6.25, 10],
+  [/opus-4/, 'Opus 4', 5, 25, 0.50, 6.25, 10],
+  [/sonnet-5-5/, 'Sonnet 5.5', 2, 10, 0.10, 2.5, 4],
+  [/sonnet-5/, 'Sonnet 5', 2, 10, 0.20, 2.5, 4],
+  [/sonnet-4/, 'Sonnet 4.6', 3, 15, 0.30, 3.75, 6],
+  [/haiku-5/, 'Haiku 5.5', 0.10, 0.50, 0.01, 0.125, 0.20],
+  [/haiku-4/, 'Haiku 4.5', 1, 5, 0.10, 1.25, 2],
+];
+// When Claude Code's log is not there, guess: its prompt and tools are about 19k tokens, each Think writes
+// about 400 tokens, the write-up about 1,700, JSON is about 3.5 characters a token, and the model
+// starts answering in about 2 seconds and writes about 50 tokens a second.
+const EST = {base: 19000, out: 400, report: [1000, 700], between: 300, chars: 3.5, wait: 2, speed: 50};
+const priceOf = m => PRICES.find(p => p[0].test(m || '')) || PRICES[0];
+const costOf = c => { const p = priceOf(c.model); return (c.input * p[2] + c.output * p[3] + c.cache_read * p[4] + c.cache_write_5m * p[5] + c.cache_write_1h * p[6]) / 1e6; };
+const readOf = c => c.input + c.cache_read + c.cache_write_5m + c.cache_write_1h;
+const sum = (a, f) => a.reduce((t, x) => t + f(x), 0);
+const ms = iso => +new Date(iso);
+const fmtDur = s => { if (s == null) return '—'; if (s < 10) return s.toFixed(1) + 's'; const r = Math.round(s); return r < 60 ? r + 's' : `${Math.floor(r / 60)}m ${String(r % 60).padStart(2, '0')}s`; };
+const fmtTok = n => n < 1000 ? String(Math.round(n)) : n < 1e5 ? (n / 1000).toFixed(1) + 'k' : n < 1e6 ? Math.round(n / 1000) + 'k' : (n / 1e6).toFixed(2) + 'M';
+const fmtUsd = d => '$' + (d < 0.1 ? d.toFixed(3) : d.toFixed(2));
+function toolTokens(s, e) {
+  const chars = e.output_chars ?? (s.tool === 'search' ? 6200 + 300 * Math.min(e.total || 0, 60) : 60 + 190 * (e.results || []).length);
+  return Math.round(chars / EST.chars);
+}
+function unionMs(iv) {
+  let total = 0, a = -Infinity, b = -Infinity;
+  for (const [s, e] of iv.sort((x, y) => x[0] - y[0])) {
+    if (s > b) { if (b > a) total += b - a; a = s; b = e; } else b = Math.max(b, e);
+  }
+  return b > a ? total + b - a : total;
+}
+
+// Time, model calls, tokens and cost. Exact when Claude Code's session log is there, else estimated.
+function account(st, list) {
+  const usage = st.usage, exact = !!usage?.calls?.length, realTime = !SNAP || !!SNAP.realTime, done = !!st.results;
+  // Tool calls the agent made in one step (in parallel) belong to one Think.
+  const turns = [];
+  list.forEach(x => {
+    const t = turns.at(-1), at = ms(x.s.at);
+    if (t && at - t.at < 1500 && !t.steps.some(y => y.e && ms(y.e.at) <= at)) t.steps.push(x); else turns.push({at, steps: [x]});
+  });
+  const turnOf = new Map();
+  turns.forEach((t, k) => t.steps.forEach((x, n) => turnOf.set(x.s.id, {k, first: !n, firstLoop: list.indexOf(t.steps[0]) + 1})));
+  const buckets = turns.map(() => []), after = [];
+  let calls;
+  if (exact) {
+    calls = usage.calls;
+    calls.forEach(c => { const k = turns.findIndex(t => ms(c.at) <= t.at + 250); (k < 0 ? after : buckets[k]).push(c); });
+  } else {
+    calls = [];
+    let cached = 0, fresh = EST.base;
+    const call = out => { const c = {model: 'claude-opus-5-5', input: 0, cache_read: cached, cache_write_5m: 0, cache_write_1h: fresh, output: out}; cached += fresh; fresh = out; calls.push(c); return c; };
+    turns.forEach((t, k) => { buckets[k].push(call(EST.out)); t.steps.forEach(x => { if (x.e) fresh += toolTokens(x.s, x.e); }); });
+    if (done) { after.push(call(EST.report[0])); fresh += EST.between; after.push(call(EST.report[1])); }
+  }
+  const guess = cs => sum(cs, c => EST.wait + c.output / EST.speed);
+  const ends = list.filter(x => x.e).map(x => ms(x.e.at));
+  const start = exact ? ms(usage.start) : null;
+  const think = turns.map((t, k) => {
+    if (!realTime) return guess(buckets[k]);
+    const before = Math.max(...ends.filter(x => x <= t.at), k === 0 && start ? start : -Infinity);
+    return before > -Infinity ? (t.at - before) / 1000 : null;
+  });
+  const lastEnd = ends.length ? Math.max(...ends) : null;
+  const lastCall = exact && calls.length ? Math.max(...calls.map(c => ms(c.at))) : -Infinity;
+  const finish = done ? Math.max(ms(st.results.saved), lastCall, lastEnd ?? -Infinity) : null;
+  const writeUp = !done ? null : !realTime ? guess(after) : lastEnd ? (finish - lastEnd) / 1000 : null;
+  const now = Date.now();
+  const toolMs = unionMs(list.map(x => [ms(x.s.at), x.e ? ms(x.e.at) : (SNAP ? ms(x.s.at) : now)]));
+  const running = !SNAP && !done && list.some(x => !x.e);
+  let total = null, from = null;
+  if (!realTime) total = sum(think, x => x || 0) + (writeUp || 0) + toolMs / 1000;
+  else if (list.length) { from = start ?? ms(list[0].s.at); total = ((finish ?? (SNAP ? lastEnd : now)) - from) / 1000; }
+  return {exact, realTime, done, turns, turnOf, buckets, after, calls, think, writeUp, toolMs, running, now, from, total,
+    ticking: realTime && !SNAP && !done && from != null, model: priceOf(calls[0]?.model)[1], noStart: realTime && !start};
+}
+function callLine(A, cs, secs, verb) {
+  const parts = [];
+  if (secs != null) parts.push(`${A.realTime ? '' : '≈ '}${verb} ${fmtDur(secs)}`);
+  if (cs.length) {
+    const a = A.exact ? '' : '≈ ';
+    parts.push(plural(cs.length, 'model call'), `${a}${fmtTok(sum(cs, c => readOf(c) + c.output))} tokens`, `${a}${fmtUsd(sum(cs, costOf))}`);
+  }
+  return parts.length ? `<p class="cost">${parts.join(' · ')}</p>` : '';
+}
+function statsHtml(A) {
+  const tile = (h, b, sub, attrs = '') => `<div class="stat"><h3>${h}</h3><b${attrs}>${b}</b><span>${sub}</span></div>`;
+  if (!A.calls.length && !A.turns.length) {
+    return [tile('Time', '—', 'Starts with the first step'), tile('Model calls', '—', 'Requests to Claude'), tile('Tokens', '—', 'Read and written by the model'), tile('Cost', '—', 'At API prices')].join('');
+  }
+  const a = A.exact ? '' : '≈ ', t = A.realTime ? '' : '≈ ';
+  const read = sum(A.calls, readOf), cached = sum(A.calls, c => c.cache_read), out = sum(A.calls, c => c.output);
+  const tools = A.toolMs / 1000, model = A.total == null ? null : Math.max(0, A.total - tools);
+  const tick = A.ticking ? ` data-run="${A.from}" data-tool="${A.toolMs}" data-toolrun="${A.running ? A.now : ''}"` : '';
+  return [
+    tile('Time', t + fmtDur(A.total), `Model <span id="tModel" style="display:inline">${t}${fmtDur(model)}</span> · Tools <span id="tTools" style="display:inline">${fmtDur(tools)}</span>`, tick),
+    tile('Model calls', a + A.calls.length, 'Requests to Claude'),
+    tile('Tokens', a + fmtTok(read + out), `${fmtTok(read)} read (${read ? Math.round(cached / read * 100) : 0}% from cache) · ${fmtTok(out)} written`),
+    tile('Cost', a + fmtUsd(sum(A.calls, costOf)), `At ${A.model} API prices`),
+  ].join('');
+}
+function srcText(A) {
+  if (!A.calls.length && !A.turns.length) return '';
+  if (A.exact) return 'Tokens are exact, from Claude Code\'s log of this session. Cost is what these calls cost on the API; on a Claude plan your subscription covers them.';
+  if (!A.realTime) return '≈ Recorded run: tool times are measured. Model time, tokens and cost are estimates, worked out from the size of each tool result and assuming Opus 5.5.';
+  return '≈ No Claude Code log was found for this run, so tokens and cost are estimates, worked out from the size of each tool result and assuming Opus 5.5. Times are measured' + (A.noStart ? ', from the first tool call.' : '.');
+}
 
 function steps(events) {
   const ends = new Map(events.filter(e => e.phase === 'end').map(e => [e.id, e]));
@@ -178,7 +301,7 @@ function obsRow(s, e) {
     table = `<div class="scroll"><table class="stack"><thead><tr><th>Open</th><th>Evidence</th></tr></thead><tbody>${(e.results || []).map(r =>
       `<tr><td class="${esc(r.open)}">${esc(r.open)}</td><td>${esc(r.evidence)}<div class="ev"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url.replace(/^https?:\/\//, ''))}</a></div></td></tr>`).join('')}</tbody></table></div>`;
   }
-  return `<div class="row">${lab('obs', 'Observe')}<div><p>${esc(e.summary)}</p><details data-id="${esc(s.id)}"${openIds.has(s.id) ? ' open' : ''}><summary>${s.tool === 'search' ? 'See the jobs' : 'See each link'}</summary>${table}</details></div></div>`;
+  return `<div class="row">${lab('obs', 'Observe')}<div><p>${esc(e.summary)}</p><p class="cost">Goes back to the model as ≈ ${fmtTok(toolTokens(s, e))} tokens</p><details data-id="${esc(s.id)}"${openIds.has(s.id) ? ' open' : ''}><summary>${s.tool === 'search' ? 'See the jobs' : 'See each link'}</summary>${table}</details></div></div>`;
 }
 
 function md(text) {
@@ -228,6 +351,9 @@ function render(st, stage) {
   const prog = new Map();
   events.filter(e => e.phase === 'progress').forEach(p => { const c = prog.get(p.id); if (!c || p.done >= c.done) prog.set(p.id, p); });
   const lastEnd = events.filter(e => e.phase === 'end').map(e => e.at).sort().pop();
+  const A = account(st, list);
+  $('stats').innerHTML = statsHtml(A);
+  $('src').textContent = srcText(A);
 
   // Stage bar.
   $('stages').innerHTML = STAGES.map(([k, t], n) => `${n ? '<span class="arrow">→</span>' : ''}<span class="stg c-${k}${k === stage ? ' on' : ''}"><i></i>${t}</span>`).join('')
@@ -240,7 +366,9 @@ function render(st, stage) {
   list.forEach(({s, e}, k) => {
     const latest = k === list.length - 1;
     html += `<div class="loop${e ? '' : ' live'}"><div class="lh"><span>Loop ${k + 1}</span><span>${esc(clock(s.at))}</span></div>`;
-    html += `<div class="row">${lab('think', 'Think')}<div><p>${s.why ? esc(s.why) : '<span class="t">No reason given</span>'}</p></div></div>`;
+    const T = A.turnOf.get(s.id);
+    const meta = !T ? '' : T.first ? callLine(A, A.buckets[T.k], A.think[T.k], 'Thought for') : `<p class="cost">Planned in the same step as loop ${T.firstLoop}</p>`;
+    html += `<div class="row">${lab('think', 'Think')}<div><p>${s.why ? esc(s.why) : '<span class="t">No reason given</span>'}</p>${meta}</div></div>`;
     html += toolRow(s, e, prog.get(s.id));
     if (e) {
       html += obsRow(s, e);
@@ -256,10 +384,10 @@ function render(st, stage) {
     html += '</div>';
   });
   if (stage === 'think') {
-    html += `<div class="loop live"><div class="lh"><span>Loop ${list.length + 1}</span><span></span></div><div class="row">${lab('think', 'Think')}<div><p class="dots">Reading what it observed and deciding the next step</p><p>${since(lastEnd)}</p></div></div></div>`;
+    html += `<div class="loop live"><div class="lh"><span>Loop ${list.length + 1}</span><span></span></div><div class="row">${lab('think', 'Think')}<div><p class="dots">Reading what it observed and deciding the next step</p><p>${since(lastEnd)}</p>${A.exact && A.after.length ? callLine(A, A.after, null).replace('<p class="cost">', '<p class="cost">So far: ') : ''}</div></div></div>`;
   }
   if (st.results) {
-    html += `<div class="loop"><div class="row">${lab('done', 'Done')}<div><p>Saved the report to <b>${esc(st.results.file)}</b> <span class="t">${esc(clock(st.results.saved))}</span></p></div></div></div>`;
+    html += `<div class="loop"><div class="row">${lab('done', 'Done')}<div><p>Saved the report to <b>${esc(st.results.file)}</b> <span class="t">${esc(clock(st.results.saved))}</span></p>${callLine(A, A.after, A.writeUp, 'Wrote it up in')}</div></div></div>`;
   }
   $('feed').innerHTML = html;
   $('empty').hidden = !!html;
@@ -297,6 +425,14 @@ function show(st) {
   if (scrollY !== y) scrollTo(0, y);
 }
 function tickTimers() {
+  const r = document.querySelector('[data-run]');
+  if (r) {
+    const now = Date.now(), total = (now - r.dataset.run) / 1000;
+    const tools = (+r.dataset.tool + (r.dataset.toolrun ? now - r.dataset.toolrun : 0)) / 1000;
+    r.textContent = fmtDur(total);
+    $('tModel').textContent = fmtDur(Math.max(0, total - tools));
+    $('tTools').textContent = fmtDur(tools);
+  }
   document.querySelectorAll('[data-since]').forEach(el => {
     el.textContent = `(${Math.max(0, Math.round((Date.now() - new Date(el.dataset.since)) / 1000))}s)`;
   });

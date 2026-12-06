@@ -116,8 +116,10 @@ if (jobs.length === 0 && elsewhere.length > 0) {
   out.coverage_note = `No "${args.role}" jobs from the last ${args.days} days fit ${args.location}, but ${elsewhere.length} matching roles exist elsewhere (mostly ${top.join('; ')}). The sources may not cover ${args.location} well.`;
 }
 
+// output_chars is how much text the agent will read back (the live view turns it into tokens).
 await logEvent({
   id: runId, phase: 'end', tool: 'search', summary: out.summary, coverage_note: out.coverage_note, total: jobs.length,
+  output_chars: JSON.stringify(out, null, 2).length + 1,
   jobs: out.jobs.slice(0, 15).map(({ title, company, posted_days_ago, level_fit, location, url }) => ({ title, company, posted_days_ago, level_fit, location, url })),
 });
 print(out);

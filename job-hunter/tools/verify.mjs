@@ -112,5 +112,7 @@ const results = await Promise.all(urls.map(async (u) => {
 }));
 const count = (v) => results.filter((r) => r.open === v).length;
 const summary = `Checked ${results.length} posting${results.length === 1 ? '' : 's'}: ${count('yes')} still open, ${count('no')} closed, ${count('unclear')} unclear.`;
-await logEvent({ id: runId, phase: 'end', tool: 'verify', summary, results });
-print({ summary, results });
+const out = { summary, results };
+// output_chars is how much text the agent will read back (the live view turns it into tokens).
+await logEvent({ id: runId, phase: 'end', tool: 'verify', summary, results, output_chars: JSON.stringify(out, null, 2).length + 1 });
+print(out);
