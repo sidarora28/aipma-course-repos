@@ -270,7 +270,8 @@ function steps(events) {
 function goalText(events) {
   const i = events.find(e => e.phase === 'start' && e.tool === 'search')?.input;
   if (!i) return '';
-  return `Find ${GOAL} open ${i.level ? i.level + ' ' : ''}${i.role} jobs in ${i.location}, posted in the last ${i.days} days`;
+  const years = /\d/.test(i.level || '');
+  return `Find ${GOAL} open ${i.level && !years ? i.level + ' ' : ''}${i.role} jobs in ${i.location}, posted in the last ${i.days} days${years ? `, for someone with ${i.level} of experience` : ''}`;
 }
 function cmd(s) {
   if (s.tool === 'search') { const i = s.input || {}; return `search_boards "${i.role}" --location "${i.location}"${i.level ? ` --level "${i.level}"` : ''} --days ${i.days}`; }
