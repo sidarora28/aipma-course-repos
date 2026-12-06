@@ -290,14 +290,11 @@ function show(st) {
   const stage = stageOf(st);
   const key = stage + JSON.stringify(st);
   if (key === last) return;
-  const prevCount = last ? (last.match(/"phase":"(start|end)"/g) || []).length : -1;
   last = key;
+  // Keep the reader where they are: new steps never move the page.
+  const y = scrollY;
   render(st, stage);
-  const nowCount = (key.match(/"phase":"(start|end)"/g) || []).length;
-  if (prevCount >= 0 && nowCount > prevCount) {
-    const el = $('feed').lastElementChild;
-    if (el && el.getBoundingClientRect().bottom > innerHeight) el.scrollIntoView({block: 'end', behavior: 'smooth'});
-  }
+  if (scrollY !== y) scrollTo(0, y);
 }
 function tickTimers() {
   document.querySelectorAll('[data-since]').forEach(el => {
