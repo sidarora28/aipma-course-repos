@@ -1,0 +1,33 @@
+{
+  "_help": "Each feed: name; kind ('json' or 'rss'); url ({ROLE} is replaced by the job title); all_remote (true if every job on the site is remote). For json: jobs_path is where the list of jobs is in the reply ('' if the reply is the list itself); fields says which field holds title, url, company, location and posted (use dots for nested fields, e.g. 'location.name'). For rss: fields is optional and names the tags to read (defaults: title, link, pubDate). Items with no title are skipped.",
+  "feeds": [
+    {
+      "name": "Remotive",
+      "kind": "json",
+      "url": "https://remotive.com/api/remote-jobs?search={ROLE}",
+      "all_remote": true,
+      "jobs_path": "jobs",
+      "fields": {
+        "title": "title",
+        "url": "url",
+        "company": "company_name",
+        "location": "candidate_required_location",
+        "posted": "publication_date"
+      }
+    },
+    {
+      "name": "RemoteOK",
+      "kind": "json",
+      "url": "https://remoteok.com/api",
+      "all_remote": true,
+      "jobs_path": "",
+      "fields": {
+        "title": "position",
+        "url": "url",
+        "company": "company",
+        "location": "location",
+        "posted": "date"
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "greenhouse": [
+    "anthropic", "stripe", "airbnb", "figma", "databricks", "scaleai", "vercel", "brex", "coinbase", "instacart",
+    "discord", "duolingo", "reddit", "pinterest", "lyft", "dropbox", "gitlab", "asana", "intercom", "datadog",
+    "mongodb", "twilio", "cloudflare", "robinhood", "gusto", "webflow", "carta", "samsara", "togetherai", "airtable",
+    "affirm", "groww", "elastic", "okta", "monzo", "wise", "deliveroo"
+  ],
+  "ashby": [
+    "openai", "ramp", "notion", "linear", "perplexity", "cursor", "replit", "sierra", "decagon", "harvey",
+    "cohere", "deepgram", "runway", "pinecone"
+  ],
+  "lever": [
+    "palantir", "spotify", "wealthfront", "outreach", "cred", "meesho"
+  ]
+}
