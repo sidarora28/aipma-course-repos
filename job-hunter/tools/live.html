@@ -25,6 +25,17 @@ button{font:600 15px Inter,system-ui,sans-serif;min-height:40px;padding:0 16px;b
 button:hover{border-color:var(--mute)}
 button.warn{background:var(--red);border-color:var(--red);color:#fff}
 button:focus-visible,summary:focus-visible{outline:3px solid var(--tool);outline-offset:2px}
+.ask{background:var(--card);border-bottom:1px solid var(--line);padding:10px max(3vw,16px) 12px}
+.askin{max-width:1280px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:end;gap:10px}
+.askin label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute);flex:1 1 170px}
+.askin label em{font-style:normal;font-weight:400}
+.askin input{font:15px Inter,system-ui,sans-serif;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.askin input:focus-visible{outline:3px solid var(--tool);outline-offset:1px}
+button.primary{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.askmore{max-width:1280px;margin:6px auto 0;display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;font-size:13px;color:var(--mute)}
+.askmore p{margin:0}
+.askmore details{flex-basis:100%;margin:0}
+.askmore pre{white-space:pre-wrap;margin:4px 0 0}
 .stagebar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(3vw,16px)}
 .stages{max-width:1280px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .stg{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:600;padding:7px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--mute)}
@@ -113,6 +124,15 @@ a{color:inherit;text-decoration-color:var(--tool);text-underline-offset:3px}
     </div>
   </div>
 </header>
+<section class="ask" aria-label="Run it with your own input">
+  <form class="askin" id="ask">
+    <label><span>Role</span><input id="fRole" required autocomplete="off" placeholder="AI product manager"></label>
+    <label><span>Place</span><input id="fPlace" required autocomplete="off" placeholder="London"></label>
+    <label><span>Level <em>(optional)</em></span><input id="fLevel" autocomplete="off" placeholder="senior, or 6 years"></label>
+    <button type="submit" class="primary" id="copy">Copy prompt</button>
+  </form>
+  <div class="askmore"><p id="askHint"></p><details id="askShow"><summary>Show prompt</summary><pre class="code" id="askText"></pre></details></div>
+</section>
 <div class="stagebar"><nav class="stages" id="stages" aria-label="Where the agent is in its loop"></nav></div>
 <div class="err" id="err" hidden>Lost connection. Is node tools/live.mjs still running?</div>
 <section class="stats" id="stats" aria-label="Run totals"></section>
@@ -227,7 +247,7 @@ function account(st, list) {
   const running = !SNAP && !done && list.some(x => !x.e);
   let total = null, from = null;
   if (!realTime) total = sum(think, x => x || 0) + (writeUp || 0) + toolMs / 1000;
-  else if (list.length) { from = start ?? ms(list[0].s.at); total = ((finish ?? (SNAP ? lastEnd : now)) - from) / 1000; }
+  else if (list.length) { from = start ?? ms(list[0].s.at); total = ((finish ?? (SNAP ? Math.max(...(st.events || []).map(e => ms(e.at))) : now)) - from) / 1000; }
   return {exact, realTime, done, turns, turnOf, buckets, after, calls, think, writeUp, toolMs, running, now, from, total,
     ticking: realTime && !SNAP && !done && from != null, model: priceOf(calls[0]?.model)[1], noStart: realTime && !start};
 }
@@ -416,6 +436,7 @@ function render(st, stage) {
 
 function show(st) {
   lastState = st;
+  fillInputs(st.events);
   const stage = stageOf(st);
   const key = stage + JSON.stringify(st);
   if (key === last) return;
@@ -439,6 +460,45 @@ function tickTimers() {
   });
 }
 
+// Ask for a run with new input: build the prompt to paste into Claude Code.
+function promptText() {
+  const role = $('fRole').value.trim(), place = $('fPlace').value.trim(), level = $('fLevel').value.trim();
+  const input = [role, place, level].filter(Boolean).join(' | ');
+  if (!SNAP) return `/jobhunt ${input}`;
+  return `Run the job hunter in job-hunter/ with this input: ${input}
+Read job-hunter/.claude/commands/jobhunt.md and follow it exactly, using that input in place of $ARGUMENTS. Start every Bash call with cd job-hunter &&, and run node tools/live.mjs --reset before the first search.
+When the results file is saved, run node tools/replay.mjs and publish the page it names to the artifact it names, as a new version. Then give me the artifact link.`;
+}
+$('askHint').textContent = SNAP
+  ? 'Paste it into a Claude Code session on this job hunter\'s repository. When the run finishes, it updates this page: reload to see it.'
+  : 'Paste it into Claude Code, started in the job-hunter folder. This page shows the run as it happens.';
+const syncPrompt = () => { $('askText').textContent = promptText(); };
+['fRole', 'fPlace', 'fLevel'].forEach(id => $(id).addEventListener('input', syncPrompt));
+let filled = false;
+function fillInputs(events) {
+  const i = (events || []).find(e => e.phase === 'start' && e.tool === 'search')?.input;
+  if (filled || !i) return;
+  filled = true;
+  $('fRole').value = i.role || ''; $('fPlace').value = i.location || ''; $('fLevel').value = i.level || '';
+  syncPrompt();
+}
+$('ask').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  syncPrompt();
+  const b = $('copy');
+  try {
+    await navigator.clipboard.writeText(promptText());
+    b.textContent = 'Copied';
+  } catch {
+    // Some browsers block copying from an embedded page: show the prompt selected instead.
+    $('askShow').open = true;
+    getSelection().selectAllChildren($('askText'));
+    b.textContent = 'Press Ctrl+C or Cmd+C';
+  }
+  setTimeout(() => { b.textContent = 'Copy prompt'; }, 2500);
+});
+syncPrompt();
+
 document.addEventListener('toggle', ev => {
   const d = ev.target;
   if (d.tagName === 'DETAILS' && d.dataset.id) { if (d.open) openIds.add(d.dataset.id); else openIds.delete(d.dataset.id); }
@@ -451,22 +511,23 @@ if (SNAP) {
   $('mode').textContent = SNAP.label || 'Recorded run';
   const ev = [...SNAP.events].sort((a, b) => a.at.localeCompare(b.at));
   const goal = goalText(ev);
+  const usageUpTo = evs => SNAP.usage && evs.length ? {start: SNAP.usage.start, calls: SNAP.usage.calls.filter(c => c.at <= evs.at(-1).at)} : null;
   // Frames: the goal, then for each tool call think, tool (with progress), observe, repeat.
   const frames = [{events: [], goal, stage: 'goal', ms: 1600}];
   ev.forEach((x, k) => {
     const upto = ev.slice(0, k + 1);
     if (x.phase === 'start') {
-      frames.push({events: ev.slice(0, k), goal, stage: 'think', ms: 1400});
-      frames.push({events: upto, goal, stage: 'tool', ms: 600});
+      frames.push({events: ev.slice(0, k), usage: usageUpTo(ev.slice(0, k)), goal, stage: 'think', ms: 1400});
+      frames.push({events: upto, usage: usageUpTo(upto), goal, stage: 'tool', ms: 600});
     } else if (x.phase === 'progress') {
-      frames.push({events: upto, goal, stage: 'tool', ms: 40});
+      frames.push({events: upto, usage: usageUpTo(upto), goal, stage: 'tool', ms: 40});
     } else {
-      frames.push({events: upto, goal, stage: 'obs', ms: 1500});
-      frames.push({events: upto, goal, stage: 'rep', ms: 1300});
+      frames.push({events: upto, usage: usageUpTo(upto), goal, stage: 'obs', ms: 1500});
+      frames.push({events: upto, usage: usageUpTo(upto), goal, stage: 'rep', ms: 1300});
     }
   });
-  frames.push({events: ev, goal, results: SNAP.results, stage: 'done', ms: 0});
-  show({events: ev, goal, results: SNAP.results, stage: 'done'});
+  frames.push({events: ev, usage: SNAP.usage, goal, results: SNAP.results, stage: 'done', ms: 0});
+  show({events: ev, usage: SNAP.usage, goal, results: SNAP.results, stage: 'done'});
   $('replay').addEventListener('click', () => {
     clearTimeout(replayTimer);
     openIds.clear();
