@@ -29,6 +29,8 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--tool);outline
 .askin{max-width:1280px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:end;gap:10px}
 .askin label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute);flex:1 1 170px}
 .askin label em{font-style:normal;font-weight:400}
+.askin select{font:15px Inter,system-ui,sans-serif;min-height:40px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+#tierBox{flex:0 1 140px}
 .askin input{font:15px Inter,system-ui,sans-serif;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .askin input:focus-visible{outline:3px solid var(--tool);outline-offset:1px}
 button.primary{background:var(--ink);border-color:var(--ink);color:var(--card)}
@@ -129,6 +131,7 @@ a{color:inherit;text-decoration-color:var(--tool);text-underline-offset:3px}
     <label><span>Role</span><input id="fRole" required autocomplete="off" placeholder="AI product manager"></label>
     <label><span>Place</span><input id="fPlace" required autocomplete="off" placeholder="London"></label>
     <label><span>Level <em>(optional)</em></span><input id="fLevel" autocomplete="off" placeholder="senior, or 6 years"></label>
+    <label id="tierBox" hidden><span>Model</span><select id="fTier"><option value="default">Default</option><option value="quick">Quick</option><option value="complex">Most capable</option></select></label>
     <button type="submit" class="primary" id="copy">Copy prompt</button>
   </form>
   <div class="askmore"><p id="askHint"></p><details id="askShow"><summary>Show prompt</summary><pre class="code" id="askText"></pre></details></div>
@@ -161,7 +164,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const STAGES = [['goal', 'Goal'], ['think', 'Think'], ['tool', 'Tool'], ['obs', 'Observe'], ['rep', 'Repeat'], ['done', 'Done']];
 const SNAP = window.SNAPSHOT || null;
 const openIds = new Set();
-let last = '', lastState = null, armed = 0, replayTimer = 0;
+let last = '', lastState = null, armed = 0, replayTimer = 0, runAgent = null;
 
 const clock = iso => new Date(iso).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
 const secs = (a, b) => ((new Date(b) - new Date(a)) / 1000).toFixed(1);
@@ -228,7 +231,7 @@ function account(st, list) {
     let cached = 0, fresh = EST.base;
     const call = out => { const c = {model: 'claude-opus-5-5', input: 0, cache_read: cached, cache_write_5m: 0, cache_write_1h: fresh, output: out}; cached += fresh; fresh = out; calls.push(c); return c; };
     turns.forEach((t, k) => { buckets[k].push(call(EST.out)); t.steps.forEach(x => { if (x.e) fresh += toolTokens(x.s, x.e); }); });
-    if (done) { after.push(call(EST.report[0])); fresh += EST.between; after.push(call(EST.report[1])); }
+    if (done) EST.report.forEach((out, n) => { if (n) fresh += EST.between; after.push(call(out)); });
   }
   const guess = cs => sum(cs, c => EST.wait + c.output / EST.speed);
   const ends = list.filter(x => x.e).map(x => ms(x.e.at));
@@ -278,6 +281,7 @@ function statsHtml(A) {
 }
 function srcText(A) {
   if (!A.calls.length && !A.turns.length) return '';
+  if (window.PAGE_AGENT) return '≈ Times are measured. Claude does not report token counts to a page, so tokens and cost are estimates from the length of the prompt, tool results and answers, at Opus 5.5 API prices. The run itself uses your Claude plan.';
   if (A.exact) return 'Tokens are exact, from Claude Code\'s log of this session. Cost is what these calls cost on the API; on a Claude plan your subscription covers them.';
   if (!A.realTime) return '≈ Recorded run: tool times are measured. Model time, tokens and cost are estimates, worked out from the size of each tool result and assuming Opus 5.5.';
   return '≈ No Claude Code log was found for this run, so tokens and cost are estimates, worked out from the size of each tool result and assuming Opus 5.5. Times are measured' + (A.noStart ? ', from the first tool call.' : '.');
@@ -288,7 +292,9 @@ function steps(events) {
   return events.filter(e => e.phase === 'start').map(s => ({s, e: ends.get(s.id)}));
 }
 function goalText(events) {
-  const i = events.find(e => e.phase === 'start' && e.tool === 'search')?.input;
+  return goalOf(events.find(e => e.phase === 'start' && e.tool === 'search')?.input);
+}
+function goalOf(i) {
   if (!i) return '';
   const years = /\d/.test(i.level || '');
   return `Find ${GOAL} open ${i.level && !years ? i.level + ' ' : ''}${i.role} jobs in ${i.location}, posted in the last ${i.days} days${years ? `, for someone with ${i.level} of experience` : ''}`;
@@ -408,7 +414,7 @@ function render(st, stage) {
     html += `<div class="loop live"><div class="lh"><span>Loop ${list.length + 1}</span><span></span></div><div class="row">${lab('think', 'Think')}<div><p class="dots">Reading what it observed and deciding the next step</p><p>${since(lastEnd)}</p>${A.exact && A.after.length ? callLine(A, A.after, null).replace('<p class="cost">', '<p class="cost">So far: ') : ''}</div></div></div>`;
   }
   if (st.results) {
-    html += `<div class="loop"><div class="row">${lab('done', 'Done')}<div><p>Saved the report to <b>${esc(st.results.file)}</b> <span class="t">${esc(clock(st.results.saved))}</span></p>${callLine(A, A.after, A.writeUp, 'Wrote it up in')}</div></div></div>`;
+    html += `<div class="loop"><div class="row">${lab('done', 'Done')}<div><p>${st.results.note ? esc(st.results.note) : `Saved the report to <b>${esc(st.results.file)}</b>`} <span class="t">${esc(clock(st.results.saved))}</span></p>${callLine(A, A.after, A.writeUp, 'Wrote it up in')}</div></div></div>`;
   }
   $('feed').innerHTML = html;
   $('empty').hidden = !!html;
@@ -429,7 +435,7 @@ function render(st, stage) {
       <div class="ev">${esc(r.evidence)}</div></li>`;
   }).join('');
   $('report').hidden = !st.results;
-  if (st.results) { $('rTitle').textContent = `Report: ${st.results.file}`; $('rBody').innerHTML = md(st.results.text); }
+  if (st.results) { $('rTitle').textContent = st.results.note ? 'Final answer' : `Report: ${st.results.file}`; $('rBody').innerHTML = md(st.results.text); }
   labelCells(document);
   tickTimers();
 }
@@ -484,6 +490,7 @@ function fillInputs(events) {
 }
 $('ask').addEventListener('submit', async ev => {
   ev.preventDefault();
+  if (window.PAGE_AGENT) return runAgent();
   syncPrompt();
   const b = $('copy');
   try {
@@ -539,6 +546,153 @@ if (SNAP) {
     };
     tick();
   });
+} else if (window.PAGE_AGENT) {
+  // The agent runs in this page: Claude thinks (on the viewer's Claude plan) and calls two page tools
+  // that search job board data taken when the page was built.
+  filled = true;
+  $('reset').hidden = true;
+  $('tierBox').hidden = false;
+  $('copy').textContent = 'Run agent';
+  $('askShow').hidden = true;
+  const M = window.MATCH;
+  let data = null, sample = null, ctl = null, run = {events: []};
+  const takenAt = () => data ? new Date(data.taken).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) : '';
+  $('mode').textContent = 'Loading job data…';
+  fetch(window.PAGE_AGENT.data).then(r => r.json()).then(d => {
+    data = d;
+    data.bySource = d.sources.map(() => []);
+    data.byUrl = new Map();
+    d.jobs.forEach(j => { data.bySource[j.s].push(j); data.byUrl.set(j.u, j); });
+    $('mode').textContent = `Job data from ${new Date(d.taken).toLocaleDateString([], {day: 'numeric', month: 'short'})}, ${takenAt()}`;
+  }).catch(() => { $('mode').textContent = 'Could not load the job data'; });
+  $('askHint').textContent = 'Runs the agent right here. Claude does the thinking on your Claude plan (the first run asks you to allow it). The tools read job board data taken when this page was published.';
+  (window.claude?.use('sample') || Promise.resolve(null)).then(s => {
+    sample = s;
+    if (!s) { $('copy').disabled = true; $('askHint').textContent = 'This view cannot call Claude, so the agent cannot run here. Open the page on claude.ai.'; }
+  });
+  const now = () => new Date().toISOString();
+  const update = () => show({...run, events: [...run.events]});
+  const log = e => { if (e.phase === 'start') run.stage = undefined; run.events.push({at: now(), ...e}); update(); };
+  const job = j => ({title: j.t, url: j.u, company: j.c, locations: j.l, location: j.l.join('; ') || 'unknown', remote: !!j.r, posted: j.p ? new Date(j.p) : null});
+  let said = '', mark = 0;
+  const why = () => { const t = said.slice(mark).trim().split(/\n\s*\n/).pop() || ''; mark = said.length; return t.trim(); };
+
+  function search(input) {
+    const role = String(input.role || '').trim(), location = String(input.location || '').trim();
+    const level = String(input.level || '').trim(), days = Number(input.days) || 7;
+    if (!role || !location) throw new Error('role and location are both required');
+    const id = Math.random().toString(16).slice(2, 10);
+    log({id, phase: 'start', tool: 'search', why: why(), input: {role, location, level, days}});
+    const place = M.describePlace(location), wanted = M.personLevel(level);
+    const kept = [], elsewhere = [];
+    data.sources.forEach((src, k) => {
+      const list = data.bySource[k];
+      run.events.push({at: now(), id, phase: 'progress', done: k + 1, total: data.sources.length, source: src.name, seen: src.error ? null : list.length, error: src.error});
+      for (const j of list) {
+        if (!M.roleMatches(j.t, role)) continue;
+        const o = job(j), age = M.daysAgo(o.posted);
+        if (age !== 'unknown' && age > days) continue;
+        if (!M.placeFits(o, place)) { elsewhere.push(o); continue; }
+        kept.push({title: o.title, company: o.company, location: o.location, posted_days_ago: age, level_fit: M.levelFit(o.title, wanted), url: o.url});
+      }
+    });
+    const ageNum = j => (j.posted_days_ago === 'unknown' ? Infinity : j.posted_days_ago);
+    const byKey = new Map();
+    kept.forEach(j => { const key = M.norm(j.company) + '|' + M.norm(j.title); const p = byKey.get(key); if (!p || ageNum(j) < ageNum(p)) byKey.set(key, j); });
+    const order = {match: 0, above: 1, below: 2};
+    const jobs = [...byKey.values()].sort((a, b) => (wanted === null ? 0 : order[a.level_fit] - order[b.level_fit]) || ageNum(a) - ageNum(b));
+    const sites = data.sources.filter(x => x.kind === 'site').length, failed = data.sources.filter(x => x.error).length;
+    const summary = `Searched ${sites} job sites and ${data.sources.length - sites} company boards${failed ? ` (${failed} could not be read)` : ''}. ${jobs.length} match${jobs.length === 1 ? '' : 'es'} in ${location} from the last ${days} days${wanted !== null ? ` (${jobs.filter(j => j.level_fit === 'match').length} at ${M.levelName(wanted)} level)` : ''}.`;
+    const out = {summary, jobs: jobs.slice(0, 20)};
+    if (!jobs.length && elsewhere.length) {
+      const c = {};
+      elsewhere.forEach(j => { c[j.location] = (c[j.location] || 0) + 1; });
+      out.coverage_note = `No "${role}" jobs from the last ${days} days fit ${location}, but ${elsewhere.length} matching roles exist elsewhere (mostly ${Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0]).join('; ')}). The sources may not cover ${location} well.`;
+    }
+    log({id, phase: 'end', tool: 'search', summary, coverage_note: out.coverage_note, total: jobs.length, jobs: out.jobs.slice(0, 15), output_chars: JSON.stringify(out).length});
+    return out;
+  }
+  function verify(input) {
+    const urls = [...new Set((Array.isArray(input.urls) ? input.urls : [input.urls]).filter(Boolean).map(String))];
+    if (!urls.length) throw new Error('give at least one url');
+    if (urls.length > 8) throw new Error(`got ${urls.length} links; give at most 8 per call`);
+    const id = Math.random().toString(16).slice(2, 10);
+    log({id, phase: 'start', tool: 'verify', why: why(), urls});
+    const results = urls.map((url, k) => {
+      const j = data.byUrl.get(url), src = j && data.sources[j.s];
+      const r = !j ? {url, open: 'no', evidence: `Not in the job board data from ${takenAt()}: the posting may have closed, or the link is wrong`}
+        : src.kind === 'board' ? {url, open: 'yes', evidence: `Listed on the ${src.name} board in the data from ${takenAt()} today`}
+        : {url, open: 'unclear', evidence: `From the ${src.name} job site, which this page cannot open to check`};
+      run.events.push({at: now(), id, phase: 'progress', done: k + 1, total: urls.length, url, open: r.open});
+      return r;
+    });
+    const n = v => results.filter(r => r.open === v).length;
+    const summary = `Checked ${plural(results.length, 'posting')}: ${n('yes')} still open, ${n('no')} closed, ${n('unclear')} unclear.`;
+    log({id, phase: 'end', tool: 'verify', summary, results, output_chars: JSON.stringify({summary, results}).length});
+    return {summary, results};
+  }
+  const TOOLS = [
+    {name: 'search_boards', description: 'Search every job site and company board for one role in one place. Returns a summary, up to 20 jobs (title, company, location, posted_days_ago, level_fit, url) best first, and a coverage_note when nothing fits the place.',
+      inputSchema: {type: 'object', properties: {role: {type: 'string', description: 'Job title words, e.g. "product manager"'}, location: {type: 'string'}, level: {type: 'string', description: 'Optional: a level word (junior, mid, senior, staff) or years, e.g. "6 years"'}, days: {type: 'number', description: 'Only jobs posted in this many days: 7, 14 or 30'}}, required: ['role', 'location', 'days']},
+      execute: search},
+    {name: 'verify', description: 'Check whether job links from search_boards are still open (at most 8 per call). Returns open ("yes", "no" or "unclear") and the evidence for each link.',
+      inputSchema: {type: 'object', properties: {urls: {type: 'array', items: {type: 'string'}}}, required: ['urls']},
+      execute: verify},
+  ];
+  const agentPrompt = (role, place, level) => `You are a job hunter agent. You help one person decide where to apply, so every job you list must be real, open, and a fit for what they asked.
+
+ROLE: ${role}
+LOCATION: ${place}
+LEVEL: ${level || 'not given'}
+Today is ${new Date().toDateString()}. The tools read job board data from ${data.sources.length} sources, taken at ${takenAt()} today.
+
+Goal: find 5 jobs for ROLE in LOCATION that are open and were posted in the last 7 days. If LEVEL is given, prefer jobs whose level_fit is "match"; use "above" or "below" only if there are not enough matches, and call them stretch roles.
+
+Method:
+1. State your plan in one sentence.
+2. Search first, with days 7.
+3. Choose the best candidates and drop duplicates.
+4. Check them with verify (at most 8 links per call). Keep only jobs that come back "yes".
+5. If you have fewer than 5, widen at most twice: a broader job title, then 14 or 30 days. Check the new ones.
+6. Stop when you have 5 checked jobs or nothing is left. If you found fewer than 5, say so and why: a short honest list beats a padded one.
+You have only a few tool rounds, so do not repeat a search you already ran.
+
+The person is watching. Before every tool call, write one short sentence on what you are about to do and why. After each result, write one short sentence on what you learned.
+Only report jobs a tool returned, with the link it returned and the evidence verify gave.
+
+Final answer: a Markdown table with the columns Title, Company, Link, Posted, Evidence, Why it fits. Then one closing sentence on how many you found and whether any are stretch roles.`;
+
+  runAgent = async () => {
+    if (ctl) { ctl.abort(); return; }
+    const role = $('fRole').value.trim(), place = $('fPlace').value.trim(), level = $('fLevel').value.trim();
+    if (!role || !place) { $('askHint').textContent = 'Type a role and a place first.'; return; }
+    if (!data || !sample) return;
+    const prompt = agentPrompt(role, place, level);
+    EST.base = Math.round(prompt.length / EST.chars) + 400;
+    EST.report = [600];
+    openIds.clear(); last = ''; said = ''; mark = 0;
+    run = {events: [], goal: goalOf({role, location: place, level, days: 7}), stage: 'think'};
+    update();
+    ctl = new AbortController();
+    $('copy').textContent = 'Stop';
+    let text = '', note = 'Wrote the final answer';
+    try {
+      const r = await sample(prompt, {modelTier: $('fTier').value, signal: ctl.signal, tools: TOOLS,
+        onText: ({text: t}) => { said = t; if (!run.events.length) return; }});
+      text = r.text;
+    } catch (e) {
+      text = e.text || '';
+      note = e.code === 'cancelled' ? 'Stopped' : e.code === 'not_granted' ? 'Claude was not allowed for this page' : e.code === 'rate_limited' ? 'Claude is busy or a usage limit was reached: try again later' : `Stopped: ${e.message || e.code}`;
+    }
+    ctl = null;
+    $('copy').textContent = 'Run agent';
+    const answer = text.slice(mark).trim();
+    EST.report = [Math.round(answer.length / EST.chars) + 200];
+    run = {...run, stage: undefined, results: {note, saved: now(), text: answer || '(no answer)'}};
+    update();
+  };
+  // Before the first tool call the agent is thinking; after that the stage follows the log and the clock.
+  setInterval(() => { if (lastState) show(lastState); tickTimers(); }, 250);
 } else {
   const poll = async () => {
     try {
